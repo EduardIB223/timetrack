@@ -1,0 +1,39 @@
+services:
+  bot:
+    build: .
+    env_file: .env
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    restart: unless-stopped
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://timetrack:timetrack@db:5432/timetrack
+      - REDIS_URL=redis://redis:6379/0
+      # Пустой WEBHOOK_URL = режим polling (бот сам опрашивает Telegram)
+      - WEBHOOK_URL=
+
+  db:
+    image: postgres:15-alpine
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    environment:
+      POSTGRES_DB: timetrack
+      POSTGRES_USER: timetrack
+      POSTGRES_PASSWORD: timetrack
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U timetrack"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    volumes:
+      - redisdata:/data
+    command: redis-server --appendonly yes
+
+volumes:
+  pgdata:
+  redisdata:

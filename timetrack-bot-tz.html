@@ -1,0 +1,2789 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ТЗ — TimeTrack Bot</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Unbounded:wght@300;400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c10;
+    --surface: #111318;
+    --surface2: #181c24;
+    --border: #1e2535;
+    --accent: #00e5ff;
+    --accent2: #7c3aed;
+    --accent3: #10b981;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --text: #e2e8f0;
+    --text-dim: #64748b;
+    --text-mid: #94a3b8;
+    --mono: 'JetBrains Mono', monospace;
+    --display: 'Unbounded', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 14px;
+    line-height: 1.7;
+    min-height: 100vh;
+  }
+
+  /* Фоновая сетка */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 100;
+    background: rgba(10,12,16,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    gap: 32px;
+  }
+
+  .nav-logo {
+    font-family: var(--display);
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+  }
+
+  .nav-links {
+    display: flex;
+    gap: 24px;
+    list-style: none;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .nav-links a {
+    color: var(--text-dim);
+    text-decoration: none;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    transition: color 0.2s;
+    white-space: nowrap;
+  }
+
+  .nav-links a:hover { color: var(--accent); }
+
+  .nav-meta {
+    margin-left: auto;
+    font-size: 10px;
+    color: var(--text-dim);
+    white-space: nowrap;
+  }
+
+  .nav-meta span { color: var(--accent3); }
+
+  /* LAYOUT */
+  .wrapper {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 88px 32px 64px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* HERO */
+  .hero {
+    padding: 64px 0 48px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 64px;
+  }
+
+  .hero-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(0,229,255,0.06);
+    border: 1px solid rgba(0,229,255,0.2);
+    border-radius: 4px;
+    padding: 4px 12px;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 24px;
+  }
+
+  .hero-tag::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  h1 {
+    font-family: var(--display);
+    font-size: clamp(28px, 5vw, 52px);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    margin-bottom: 16px;
+  }
+
+  h1 .accent { color: var(--accent); }
+  h1 .dim { color: var(--text-dim); }
+
+  .hero-sub {
+    color: var(--text-mid);
+    font-size: 14px;
+    max-width: 680px;
+    line-height: 1.8;
+    margin-bottom: 32px;
+  }
+
+  .meta-row {
+    display: flex;
+    gap: 32px;
+    flex-wrap: wrap;
+  }
+
+  .meta-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .meta-label {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+
+  .meta-value {
+    font-size: 13px;
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  /* SECTIONS */
+  .section {
+    margin-bottom: 72px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 32px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .section-num {
+    font-family: var(--display);
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--accent);
+    letter-spacing: 0.08em;
+    min-width: 40px;
+  }
+
+  h2 {
+    font-family: var(--display);
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  h3 {
+    font-family: var(--display);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 16px;
+    margin-top: 32px;
+    letter-spacing: 0.01em;
+  }
+
+  h3:first-child { margin-top: 0; }
+
+  h4 {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    margin-top: 24px;
+  }
+
+  p {
+    color: var(--text-mid);
+    margin-bottom: 12px;
+    line-height: 1.8;
+  }
+
+  /* CARDS */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 24px;
+    margin-bottom: 16px;
+  }
+
+  .card-accent {
+    border-color: rgba(0,229,255,0.25);
+    background: linear-gradient(135deg, rgba(0,229,255,0.04), var(--surface));
+  }
+
+  .card-purple {
+    border-color: rgba(124,58,237,0.3);
+    background: linear-gradient(135deg, rgba(124,58,237,0.06), var(--surface));
+  }
+
+  .card-green {
+    border-color: rgba(16,185,129,0.3);
+    background: linear-gradient(135deg, rgba(16,185,129,0.06), var(--surface));
+  }
+
+  .card-warn {
+    border-color: rgba(245,158,11,0.3);
+    background: linear-gradient(135deg, rgba(245,158,11,0.04), var(--surface));
+  }
+
+  /* GRID */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+
+  @media (max-width: 768px) {
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    nav { padding: 0 16px; }
+    .wrapper { padding: 80px 16px 48px; }
+  }
+
+  /* FLOW DIAGRAMS */
+  .flow {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 24px;
+    margin: 16px 0;
+    overflow-x: auto;
+  }
+
+  .flow-title {
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 20px;
+    font-weight: 600;
+  }
+
+  .flow-steps {
+    display: flex;
+    align-items: flex-start;
+    gap: 0;
+    flex-wrap: nowrap;
+    min-width: max-content;
+  }
+
+  .flow-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .flow-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 16px;
+    font-size: 12px;
+    white-space: nowrap;
+    text-align: center;
+    position: relative;
+    color: var(--text);
+    min-width: 130px;
+  }
+
+  .flow-box.start {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(0,229,255,0.06);
+  }
+
+  .flow-box.end {
+    border-color: var(--accent3);
+    color: var(--accent3);
+    background: rgba(16,185,129,0.06);
+  }
+
+  .flow-box.decision {
+    border-color: var(--warn);
+    color: var(--warn);
+    background: rgba(245,158,11,0.06);
+    transform: rotate(0deg);
+  }
+
+  .flow-box.admin {
+    border-color: var(--accent2);
+    color: var(--accent2);
+    background: rgba(124,58,237,0.06);
+  }
+
+  .flow-arrow {
+    display: flex;
+    align-items: center;
+    padding: 0 8px;
+    color: var(--text-dim);
+    font-size: 18px;
+    padding-top: 12px;
+  }
+
+  .flow-note {
+    font-size: 10px;
+    color: var(--text-dim);
+    text-align: center;
+    max-width: 130px;
+  }
+
+  /* VERTICAL FLOW */
+  .vflow {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .vflow-item {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+  }
+
+  .vflow-left {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    min-width: 32px;
+  }
+
+  .vflow-dot {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--surface2);
+    border: 2px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-dim);
+    flex-shrink: 0;
+    z-index: 1;
+  }
+
+  .vflow-dot.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(0,229,255,0.08);
+  }
+
+  .vflow-dot.admin {
+    border-color: var(--accent2);
+    color: var(--accent2);
+    background: rgba(124,58,237,0.08);
+  }
+
+  .vflow-dot.success {
+    border-color: var(--accent3);
+    color: var(--accent3);
+    background: rgba(16,185,129,0.08);
+  }
+
+  .vflow-line {
+    width: 2px;
+    flex: 1;
+    min-height: 24px;
+    background: var(--border);
+    margin: 0 auto;
+  }
+
+  .vflow-content {
+    padding: 4px 0 28px;
+    flex: 1;
+  }
+
+  .vflow-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+
+  .vflow-desc {
+    font-size: 12px;
+    color: var(--text-dim);
+    line-height: 1.7;
+  }
+
+  .vflow-buttons {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+
+  /* BOTTON MOCKUP */
+  .btn-mock {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 500;
+    border: 1px solid;
+    cursor: default;
+  }
+
+  .btn-mock.primary {
+    background: rgba(0,229,255,0.1);
+    border-color: rgba(0,229,255,0.35);
+    color: var(--accent);
+  }
+
+  .btn-mock.secondary {
+    background: var(--surface2);
+    border-color: var(--border);
+    color: var(--text-mid);
+  }
+
+  .btn-mock.danger {
+    background: rgba(239,68,68,0.1);
+    border-color: rgba(239,68,68,0.3);
+    color: var(--danger);
+  }
+
+  .btn-mock.success {
+    background: rgba(16,185,129,0.1);
+    border-color: rgba(16,185,129,0.3);
+    color: var(--accent3);
+  }
+
+  .btn-mock.warn {
+    background: rgba(245,158,11,0.1);
+    border-color: rgba(245,158,11,0.3);
+    color: var(--warn);
+  }
+
+  .btn-mock.purple {
+    background: rgba(124,58,237,0.1);
+    border-color: rgba(124,58,237,0.3);
+    color: var(--accent2);
+  }
+
+  /* MESSAGE MOCK */
+  .msg-mock {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    border-top-left-radius: 4px;
+    padding: 16px 20px;
+    margin: 12px 0;
+    max-width: 420px;
+    position: relative;
+  }
+
+  .msg-mock-sender {
+    font-size: 10px;
+    color: var(--accent);
+    font-weight: 600;
+    margin-bottom: 8px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .msg-mock-text {
+    font-size: 13px;
+    color: var(--text);
+    line-height: 1.7;
+    margin-bottom: 12px;
+  }
+
+  .msg-mock-text .hi { color: var(--accent3); font-weight: 600; }
+  .msg-mock-text .val { color: var(--accent); }
+  .msg-mock-text .label { color: var(--text-dim); }
+
+  .msg-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .msg-btn-row {
+    display: flex;
+    gap: 6px;
+  }
+
+  .msg-btn {
+    flex: 1;
+    padding: 9px 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 12px;
+    color: var(--text-mid);
+    text-align: center;
+    cursor: default;
+    transition: all 0.15s;
+  }
+
+  .msg-btn.accent { border-color: rgba(0,229,255,0.3); color: var(--accent); }
+  .msg-btn.purple { border-color: rgba(124,58,237,0.3); color: var(--accent2); }
+  .msg-btn.green { border-color: rgba(16,185,129,0.3); color: var(--accent3); }
+
+  /* KEYBOARD MOCK */
+  .keyboard-mock {
+    margin: 12px 0;
+  }
+
+  .keyboard-row {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+
+  .keyboard-btn {
+    flex: 1;
+    padding: 12px 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 12px;
+    color: var(--text-mid);
+    text-align: center;
+    cursor: default;
+  }
+
+  .keyboard-btn.active {
+    background: rgba(0,229,255,0.06);
+    border-color: rgba(0,229,255,0.25);
+    color: var(--accent);
+  }
+
+  /* TABLES */
+  .table-wrap {
+    overflow-x: auto;
+    margin: 16px 0;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  thead tr {
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+  }
+
+  thead th {
+    padding: 12px 16px;
+    text-align: left;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  tbody tr {
+    border-bottom: 1px solid rgba(30,37,53,0.6);
+    transition: background 0.15s;
+  }
+
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: rgba(255,255,255,0.02); }
+
+  tbody td {
+    padding: 12px 16px;
+    color: var(--text-mid);
+    vertical-align: top;
+  }
+
+  tbody td:first-child { color: var(--text); font-weight: 500; }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .badge-blue { background: rgba(0,229,255,0.1); color: var(--accent); }
+  .badge-green { background: rgba(16,185,129,0.1); color: var(--accent3); }
+  .badge-purple { background: rgba(124,58,237,0.1); color: var(--accent2); }
+  .badge-warn { background: rgba(245,158,11,0.1); color: var(--warn); }
+  .badge-red { background: rgba(239,68,68,0.1); color: var(--danger); }
+  .badge-gray { background: rgba(100,116,139,0.15); color: var(--text-dim); }
+
+  /* CODE */
+  code {
+    font-family: var(--mono);
+    font-size: 12px;
+    background: rgba(0,229,255,0.07);
+    border: 1px solid rgba(0,229,255,0.15);
+    border-radius: 4px;
+    padding: 1px 6px;
+    color: var(--accent);
+  }
+
+  pre {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    overflow-x: auto;
+    margin: 16px 0;
+  }
+
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: 13px;
+    color: var(--text-mid);
+    line-height: 1.7;
+  }
+
+  .code-kw { color: var(--accent2); }
+  .code-type { color: var(--accent); }
+  .code-str { color: var(--accent3); }
+  .code-comment { color: var(--text-dim); }
+  .code-num { color: var(--warn); }
+
+  /* LISTS */
+  ul.styled, ol.styled {
+    padding-left: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 12px 0;
+  }
+
+  ul.styled li {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    color: var(--text-mid);
+    font-size: 13px;
+    line-height: 1.7;
+  }
+
+  ul.styled li::before {
+    content: '→';
+    color: var(--accent);
+    font-size: 12px;
+    margin-top: 3px;
+    flex-shrink: 0;
+  }
+
+  ol.styled { counter-reset: ol-counter; }
+  ol.styled li {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    color: var(--text-mid);
+    font-size: 13px;
+    line-height: 1.7;
+    counter-increment: ol-counter;
+  }
+
+  ol.styled li::before {
+    content: counter(ol-counter, decimal-leading-zero);
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 700;
+    min-width: 24px;
+    margin-top: 3px;
+    flex-shrink: 0;
+  }
+
+  /* DIVIDER */
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 40px 0;
+  }
+
+  /* CALLOUT */
+  .callout {
+    border-radius: 6px;
+    padding: 16px 20px;
+    margin: 16px 0;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+
+  .callout-icon { font-size: 18px; flex-shrink: 0; }
+
+  .callout-text { font-size: 13px; color: var(--text-mid); line-height: 1.7; }
+  .callout-text strong { color: var(--text); }
+
+  .callout.info {
+    background: rgba(0,229,255,0.05);
+    border: 1px solid rgba(0,229,255,0.2);
+  }
+
+  .callout.warn {
+    background: rgba(245,158,11,0.05);
+    border: 1px solid rgba(245,158,11,0.2);
+  }
+
+  .callout.success {
+    background: rgba(16,185,129,0.05);
+    border: 1px solid rgba(16,185,129,0.2);
+  }
+
+  /* DB SCHEMA */
+  .schema-table {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+
+  .schema-header {
+    background: var(--surface2);
+    padding: 10px 16px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent);
+    border-bottom: 1px solid var(--border);
+    letter-spacing: 0.06em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .schema-header::before {
+    content: '⬡';
+    font-size: 14px;
+  }
+
+  .schema-row {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    padding: 8px 16px;
+    border-bottom: 1px solid rgba(30,37,53,0.6);
+    font-size: 12px;
+  }
+
+  .schema-row:last-child { border-bottom: none; }
+
+  .schema-field {
+    min-width: 180px;
+    color: var(--text);
+    font-weight: 500;
+  }
+
+  .schema-type {
+    min-width: 140px;
+    color: var(--warn);
+  }
+
+  .schema-desc {
+    color: var(--text-dim);
+    flex: 1;
+  }
+
+  .schema-pk {
+    color: var(--accent2);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    margin-left: 6px;
+  }
+
+  .schema-fk {
+    color: var(--accent3);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    margin-left: 6px;
+  }
+
+  /* STATES */
+  .state-machine {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    margin: 16px 0;
+  }
+
+  .state-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+  }
+
+  .state-name {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 8px;
+    letter-spacing: 0.05em;
+  }
+
+  .state-transitions {
+    font-size: 11px;
+    color: var(--text-dim);
+    line-height: 1.8;
+  }
+
+  .state-transitions span { color: var(--accent3); }
+
+  /* TOC */
+  .toc {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 24px;
+    margin-bottom: 64px;
+  }
+
+  .toc-title {
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 16px;
+    font-weight: 600;
+  }
+
+  .toc-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 32px;
+    list-style: none;
+  }
+
+  @media (max-width: 600px) {
+    .toc-list { grid-template-columns: 1fr; }
+  }
+
+  .toc-list li a {
+    color: var(--text-mid);
+    text-decoration: none;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 0;
+    transition: color 0.15s;
+  }
+
+  .toc-list li a:hover { color: var(--accent); }
+
+  .toc-num {
+    color: var(--text-dim);
+    font-size: 10px;
+    min-width: 24px;
+  }
+
+  /* PART HEADERS */
+  .part-header {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px 28px;
+    margin-bottom: 40px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .part-num {
+    font-family: var(--display);
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--accent);
+    background: rgba(0,229,255,0.08);
+    border: 1px solid rgba(0,229,255,0.2);
+    border-radius: 4px;
+    padding: 4px 10px;
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+  }
+
+  .part-title {
+    font-family: var(--display);
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .part-sub {
+    color: var(--text-dim);
+    font-size: 12px;
+    margin-top: 4px;
+  }
+
+  /* TIMELINE */
+  .timeline {
+    position: relative;
+    padding-left: 24px;
+    border-left: 2px solid var(--border);
+    margin: 16px 0;
+  }
+
+  .timeline-item {
+    position: relative;
+    padding: 0 0 24px 20px;
+  }
+
+  .timeline-item::before {
+    content: '';
+    position: absolute;
+    left: -27px;
+    top: 6px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid var(--bg);
+    box-shadow: 0 0 0 2px var(--accent);
+  }
+
+  .timeline-item.purple::before { background: var(--accent2); box-shadow: 0 0 0 2px var(--accent2); }
+  .timeline-item.green::before { background: var(--accent3); box-shadow: 0 0 0 2px var(--accent3); }
+
+  .timeline-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
+
+  .timeline-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .timeline-desc {
+    font-size: 12px;
+    color: var(--text-dim);
+    line-height: 1.7;
+  }
+
+  /* SCREEN MOCKUP */
+  .screen-wrap {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 20px;
+    margin: 16px 0;
+  }
+
+  .screen {
+    background: #0d1117;
+    border: 1px solid #21262d;
+    border-radius: 16px;
+    overflow: hidden;
+    font-size: 13px;
+  }
+
+  .screen-bar {
+    background: #161b22;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid #21262d;
+  }
+
+  .screen-bar-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+  }
+
+  .screen-bar-title {
+    font-size: 11px;
+    color: #8b949e;
+    margin-left: auto;
+    margin-right: auto;
+    letter-spacing: 0.05em;
+  }
+
+  .screen-body {
+    padding: 16px;
+  }
+
+  .screen-msg {
+    background: #21262d;
+    border-radius: 12px;
+    border-top-left-radius: 4px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    font-size: 12px;
+    color: #c9d1d9;
+    line-height: 1.7;
+  }
+
+  .screen-msg .em { color: var(--accent); }
+  .screen-msg .gr { color: var(--accent3); }
+  .screen-msg .yw { color: var(--warn); }
+
+  .screen-kbd {
+    display: grid;
+    gap: 6px;
+  }
+
+  .screen-kbd-row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+
+  .screen-kbd-row.single { grid-template-columns: 1fr; }
+  .screen-kbd-row.triple { grid-template-columns: repeat(3, 1fr); }
+
+  .screen-kbd-btn {
+    background: #21262d;
+    border: 1px solid #30363d;
+    border-radius: 8px;
+    padding: 10px;
+    text-align: center;
+    font-size: 11px;
+    color: #8b949e;
+  }
+
+  .screen-kbd-btn.hi { color: var(--accent); border-color: rgba(0,229,255,0.25); background: rgba(0,229,255,0.05); }
+  .screen-kbd-btn.gr { color: var(--accent3); border-color: rgba(16,185,129,0.25); background: rgba(16,185,129,0.05); }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">⏱ TIMETRACK BOT</div>
+  <ul class="nav-links">
+    <li><a href="#overview">Обзор</a></li>
+    <li><a href="#ux-user">UX Пользователь</a></li>
+    <li><a href="#ux-admin">UX Администратор</a></li>
+    <li><a href="#commands">Команды</a></li>
+    <li><a href="#notifications">Уведомления</a></li>
+    <li><a href="#tech">Тех. реализация</a></li>
+    <li><a href="#db">База данных</a></li>
+    <li><a href="#api">API & Стек</a></li>
+    <li><a href="#excel">Excel-отчёт</a></li>
+  </ul>
+  <div class="nav-meta">v1.0 / <span>10.03.2026</span></div>
+</nav>
+
+<div class="wrapper">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-tag">Техническое задание</div>
+    <h1><span class="accent">TimeTrack</span><br><span class="dim">Telegram Bot</span></h1>
+    <p class="hero-sub">
+      Telegram-бот для трекинга рабочего времени и задач. Позволяет пользователям фиксировать время по проектам и задачам, получать статистику, экспортировать отчёты. Включает ролевую систему (суперадмин → админ → пользователь), управление проектами и задачами, автоматические уведомления и Excel-отчёты.
+    </p>
+    <div class="meta-row">
+      <div class="meta-item">
+        <div class="meta-label">Платформа</div>
+        <div class="meta-value">Telegram Bot API</div>
+      </div>
+      <div class="meta-item">
+        <div class="meta-label">Управление</div>
+        <div class="meta-value">Inline + Reply кнопки</div>
+      </div>
+      <div class="meta-item">
+        <div class="meta-label">Версия ТЗ</div>
+        <div class="meta-value">1.0</div>
+      </div>
+      <div class="meta-item">
+        <div class="meta-label">Дата</div>
+        <div class="meta-value">10 марта 2026</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOC -->
+  <div class="toc">
+    <div class="toc-title">Содержание</div>
+    <ul class="toc-list">
+      <li><a href="#overview"><span class="toc-num">01</span> Обзор системы и роли</a></li>
+      <li><a href="#ux-user"><span class="toc-num">02</span> UX/UI — Пользовательские маршруты</a></li>
+      <li><a href="#ux-onboarding"><span class="toc-num">03</span> Регистрация и онбординг</a></li>
+      <li><a href="#ux-tracking"><span class="toc-num">04</span> Трекинг времени (активная сессия)</a></li>
+      <li><a href="#ux-projects"><span class="toc-num">05</span> Управление проектами и задачами</a></li>
+      <li><a href="#ux-stats"><span class="toc-num">06</span> Статистика и просмотр записей</a></li>
+      <li><a href="#ux-admin"><span class="toc-num">07</span> UX/UI — Маршруты администратора</a></li>
+      <li><a href="#commands"><span class="toc-num">08</span> Команды бота и главное меню</a></li>
+      <li><a href="#notifications"><span class="toc-num">09</span> Система уведомлений</a></li>
+      <li><a href="#tech"><span class="toc-num">10</span> Техническая реализация</a></li>
+      <li><a href="#db"><span class="toc-num">11</span> Схема базы данных</a></li>
+      <li><a href="#api"><span class="toc-num">12</span> Стек технологий</a></li>
+      <li><a href="#excel"><span class="toc-num">13</span> Excel-отчёт</a></li>
+      <li><a href="#states"><span class="toc-num">14</span> FSM состояния</a></li>
+    </ul>
+  </div>
+
+  <!-- PART 1 HEADER -->
+  <div class="part-header">
+    <div>
+      <div class="part-num">ЧАСТЬ I</div>
+    </div>
+    <div>
+      <div class="part-title">UX/UI — Пользовательские маршруты</div>
+      <div class="part-sub">Все экраны, кнопки, сообщения и потоки взаимодействия</div>
+    </div>
+  </div>
+
+  <!-- SECTION 1: OVERVIEW -->
+  <div class="section" id="overview">
+    <div class="section-header">
+      <div class="section-num">01</div>
+      <h2>Обзор системы и роли</h2>
+    </div>
+
+    <div class="grid-3">
+      <div class="card card-accent">
+        <h4>👑 Суперадмин</h4>
+        <ul class="styled">
+          <li>Определён в конфиге бота через Telegram User ID</li>
+          <li>Единственный в системе</li>
+          <li>Одобряет новых пользователей</li>
+          <li>Назначает ставку пользователю</li>
+          <li>Назначает и снимает администраторов</li>
+          <li>Доступ ко всей статистике</li>
+          <li>Полная панель управления</li>
+        </ul>
+      </div>
+      <div class="card card-purple">
+        <h4>🛡️ Администратор</h4>
+        <ul class="styled">
+          <li>Назначается суперадмином по username</li>
+          <li>Может одобрять новых пользователей</li>
+          <li>Может выставлять/изменять ставки</li>
+          <li>Доступ к статистике всех пользователей</li>
+          <li>Не может назначать других админов</li>
+          <li>Не может снять суперадмина</li>
+        </ul>
+      </div>
+      <div class="card card-green">
+        <h4>👤 Пользователь</h4>
+        <ul class="styled">
+          <li>Регистрируется через бота</li>
+          <li>Ждёт одобрения от суперадмина/админа</li>
+          <li>Ведёт трекинг своих задач</li>
+          <li>Управляет своими проектами</li>
+          <li>Видит только свою статистику</li>
+          <li>Скачивает свои Excel-отчёты</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Глобальная схема состояний пользователя</h3>
+    <div class="state-machine">
+      <div class="state-item">
+        <div class="state-name">NEW</div>
+        <div class="state-transitions">Зашёл в бота<br><span>→ PENDING</span> (после регистрации)</div>
+      </div>
+      <div class="state-item">
+        <div class="state-name">PENDING</div>
+        <div class="state-transitions">Ожидает одобрения<br><span>→ ACTIVE</span> (одобрен)<br><span>→ REJECTED</span> (отклонён)</div>
+      </div>
+      <div class="state-item">
+        <div class="state-name">ACTIVE</div>
+        <div class="state-transitions">Полный доступ к боту<br><span>→ BLOCKED</span> (заблокирован)<br><span>→ ADMIN</span> (повышен)</div>
+      </div>
+      <div class="state-item">
+        <div class="state-name">BLOCKED</div>
+        <div class="state-transitions">Доступ закрыт<br><span>→ ACTIVE</span> (разблокирован)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 2: ONBOARDING -->
+  <div class="section" id="ux-onboarding">
+    <div class="section-header">
+      <div class="section-num">02</div>
+      <h2>Регистрация и онбординг</h2>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <h3>Экран 1 — Стартовое сообщение</h3>
+        <div class="msg-mock">
+          <div class="msg-mock-sender">🤖 TimeTrack Bot</div>
+          <div class="msg-mock-text">
+            <span class="hi">Привет!</span> Добро пожаловать в <span class="val">TimeTrack Bot</span> — систему учёта рабочего времени.<br><br>
+            Для начала работы нужно пройти быструю регистрацию. Введите ваше <span class="val">имя</span>:
+          </div>
+        </div>
+
+        <h3>Экран 2 — Ввод имени</h3>
+        <p style="font-size:12px;color:var(--text-dim)">Бот ожидает текстовый ввод (FSM state: <code>reg_name</code>)</p>
+        <div class="msg-mock">
+          <div class="msg-mock-sender">👤 Пользователь</div>
+          <div class="msg-mock-text">Лев Иванов</div>
+        </div>
+
+        <h3>Экран 3 — Запрос email</h3>
+        <div class="msg-mock">
+          <div class="msg-mock-sender">🤖 TimeTrack Bot</div>
+          <div class="msg-mock-text">
+            Отлично, <span class="val">Лев</span>! Теперь введите ваш рабочий <span class="val">email</span>:
+          </div>
+        </div>
+
+        <h3>Экран 4 — Подтверждение данных</h3>
+        <div class="msg-mock">
+          <div class="msg-mock-sender">🤖 TimeTrack Bot</div>
+          <div class="msg-mock-text">
+            <span class="label">Проверьте данные:</span><br>
+            👤 Имя: <span class="val">Лев Иванов</span><br>
+            📧 Email: <span class="val">lev@example.com</span><br><br>
+            Всё верно?
+          </div>
+          <div class="msg-buttons">
+            <div class="msg-btn-row">
+              <div class="msg-btn green">✅ Верно, отправить заявку</div>
+            </div>
+            <div class="msg-btn-row">
+              <div class="msg-btn">✏️ Изменить данные</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h3>Экран 5 — Ожидание одобрения</h3>
+        <div class="msg-mock">
+          <div class="msg-mock-sender">🤖 TimeTrack Bot</div>
+          <div class="msg-mock-text">
+            ⏳ Заявка отправлена! Ожидайте одобрения от администратора.<br><br>
+            Как только ваш аккаунт будет активирован — вы получите уведомление.
+          </div>
+        </div>
+
+        <div class="callout info">
+          <div class="callout-icon">ℹ️</div>
+          <div class="callout-text"><strong>Блокировка</strong> — пока статус <code>PENDING</code>, бот не реагирует на другие команды, кроме <code>/start</code> и <code>/help</code></div>
+        </div>
+
+        <h3>Экран 6 — Уведомление об одобрении</h3>
+        <div class="msg-mock">
+          <div class="msg-mock-sender">🤖 TimeTrack Bot</div>
+          <div class="msg-mock-text">
+            🎉 <span class="hi">Ваш аккаунт активирован!</span><br><br>
+            Ваша ставка: <span class="val">500 ₽/час</span><br><br>
+            Добро пожаловать в систему!
+          </div>
+          <div class="msg-buttons">
+            <div class="msg-btn-row">
+              <div class="msg-btn accent">🏠 Перейти в главное меню</div>
+            </div>
+          </div>
+        </div>
+
+        <h3>Экран 6б — Уведомление об отклонении</h3>
+        <div class="msg-mock">
+          <div class="msg-mock-sender">🤖 TimeTrack Bot</div>
+          <div class="msg-mock-text">
+            ❌ К сожалению, ваша заявка была отклонена.<br><br>
+            <span class="label">Причина:</span> <span class="val">[текст причины от админа]</span><br><br>
+            Если это ошибка — обратитесь в поддержку: <span class="val">@support_username</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h3>Поток регистрации</h3>
+    <div class="flow">
+      <div class="flow-title">Registration Flow</div>
+      <div class="flow-steps">
+        <div class="flow-step">
+          <div class="flow-box start">/start</div>
+          <div class="flow-note">Первый вход</div>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">
+          <div class="flow-box">Ввод имени</div>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">
+          <div class="flow-box">Ввод email</div>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">
+          <div class="flow-box">Подтверждение</div>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">
+          <div class="flow-box decision">Одобрение?</div>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">
+          <div class="flow-box end">Главное меню</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 3: MAIN MENU & COMMANDS -->
+  <div class="section" id="commands">
+    <div class="section-header">
+      <div class="section-num">03</div>
+      <h2>Команды бота и главное меню</h2>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <h3>Команды</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Команда</th>
+                <th>Описание</th>
+                <th>Доступ</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>/start</code></td>
+                <td>Запуск бота / вернуться в главное меню</td>
+                <td><span class="badge badge-gray">Все</span></td>
+              </tr>
+              <tr>
+                <td><code>/menu</code></td>
+                <td>Вызов главного меню (аналог /start для зарегистрированных)</td>
+                <td><span class="badge badge-green">Активные</span></td>
+              </tr>
+              <tr>
+                <td><code>/help</code></td>
+                <td>Справка: инструкция + контакты поддержки</td>
+                <td><span class="badge badge-gray">Все</span></td>
+              </tr>
+              <tr>
+                <td><code>лд</code></td>
+                <td>Сигнал «личные дела» — завершает активную сессию трекинга</td>
+                <td><span class="badge badge-green">Активные</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Сообщение /help</h3>
+        <div class="msg-mock">
+          <div class="msg-mock-sender">🤖 TimeTrack Bot — Справка</div>
+          <div class="msg-mock-text">
+            <span class="label">📖 Как пользоваться ботом:</span><br><br>
+            1. Нажмите <span class="val">▶️ Начать работу</span><br>
+            2. Выберите проект и задачу<br>
+            3. Работайте — бот засекает время<br>
+            4. Напишите <span class="val">лд</span> чтобы остановить таймер<br><br>
+            <span class="label">📞 Поддержка:</span> <span class="val">@support_contact</span><br>
+            <span class="label">📧 Email:</span> <span class="val">support@example.com</span>
+          </div>
+          <div class="msg-buttons">
+            <div class="msg-btn-row">
+              <div class="msg-btn accent">🏠 Главное меню</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h3>Главное меню (Reply Keyboard)</h3>
+        <p style="font-size:12px;color:var(--text-dim);margin-bottom:12px">Постоянная клавиатура (ReplyKeyboardMarkup), 3×3 сетка</p>
+
+        <div class="msg-mock">
+          <div class="msg-mock-sender">🤖 TimeTrack Bot</div>
+          <div class="msg-mock-text">
+            👋 Привет, <span class="val">Лев</span>!<br>
+            <span class="label">Ставка:</span> <span class="val">500 ₽/ч</span> · <span class="label">Сегодня:</span> <span class="val">2ч 15м</span>
+          </div>
+        </div>
+
+        <div class="keyboard-mock">
+          <div class="keyboard-row">
+            <div class="keyboard-btn active">▶️ Начать работу</div>
+            <div class="keyboard-btn active">📊 Моя статистика</div>
+          </div>
+          <div class="keyboard-row">
+            <div class="keyboard-btn">📁 Мои проекты</div>
+            <div class="keyboard-btn">📝 Записи сегодня</div>
+          </div>
+          <div class="keyboard-row">
+            <div class="keyboard-btn">📥 Excel-отчёт</div>
+            <div class="keyboard-btn">⚙️ Настройки</div>
+          </div>
+          <div class="keyboard-row">
+            <div class="keyboard-btn">❓ Помощь</div>
+            <div class="keyboard-btn">&nbsp;</div>
+          </div>
+        </div>
+
+        <div class="callout info">
+          <div class="callout-icon">💡</div>
+          <div class="callout-text"><strong>Примечание:</strong> Для суперадмина и администраторов добавляется дополнительная кнопка <strong>🛡️ Панель администратора</strong> в главном меню</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 4: TRACKING -->
+  <div class="section" id="ux-tracking">
+    <div class="section-header">
+      <div class="section-num">04</div>
+      <h2>Трекинг времени — Активная сессия</h2>
+    </div>
+
+    <div class="vflow">
+      <div class="vflow-item">
+        <div class="vflow-left">
+          <div class="vflow-dot active">1</div>
+          <div class="vflow-line"></div>
+        </div>
+        <div class="vflow-content">
+          <div class="vflow-title">Нажал «▶️ Начать работу»</div>
+          <div class="vflow-desc">Бот показывает список проектов пользователя в inline-кнопках</div>
+          <div class="vflow-buttons">
+            <span class="btn-mock primary">📂 Орг. бот</span>
+            <span class="btn-mock primary">🌐 Сайт орг.</span>
+            <span class="btn-mock secondary">+ Новый проект</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="vflow-item">
+        <div class="vflow-left">
+          <div class="vflow-dot active">2</div>
+          <div class="vflow-line"></div>
+        </div>
+        <div class="vflow-content">
+          <div class="vflow-title">Выбрал проект «Орг. бот»</div>
+          <div class="vflow-desc">Бот показывает список задач проекта. Статус задачи отображается в названии кнопки</div>
+          <div class="vflow-buttons">
+            <span class="btn-mock primary">🔵 Написать API</span>
+            <span class="btn-mock success">✅ Дизайн макета</span>
+            <span class="btn-mock warn">⚠️ Деплой</span>
+            <span class="btn-mock secondary">➕ Добавить задачу</span>
+            <span class="btn-mock secondary">← Назад</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="vflow-item">
+        <div class="vflow-left">
+          <div class="vflow-dot active">3</div>
+          <div class="vflow-line"></div>
+        </div>
+        <div class="vflow-content">
+          <div class="vflow-title">Выбрал задачу «Написать API»</div>
+          <div class="vflow-desc">Бот немедленно фиксирует timestamp начала сессии. Показывает подтверждение</div>
+          <div style="margin-top:10px">
+            <div class="msg-mock" style="max-width:340px">
+              <div class="msg-mock-sender">🤖 TimeTrack Bot</div>
+              <div class="msg-mock-text">
+                ⏱️ <span class="hi">Таймер запущен!</span><br><br>
+                <span class="label">Проект:</span> <span class="val">Орг. бот</span><br>
+                <span class="label">Задача:</span> <span class="val">Написать API</span><br>
+                <span class="label">Начало:</span> <span class="val">14:32</span><br><br>
+                Напишите <span class="val">лд</span> когда закончите
+              </div>
+              <div class="msg-buttons">
+                <div class="msg-btn-row">
+                  <div class="msg-btn">⏹ Остановить (лд)</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="vflow-item">
+        <div class="vflow-left">
+          <div class="vflow-dot active">4</div>
+          <div class="vflow-line"></div>
+        </div>
+        <div class="vflow-content">
+          <div class="vflow-title">Пользователь пишет «лд» (или нажимает кнопку)</div>
+          <div class="vflow-desc">Бот останавливает таймер, вычисляет продолжительность, считает стоимость. Показывает итоговую карточку сессии</div>
+          <div style="margin-top:10px">
+            <div class="msg-mock" style="max-width:340px">
+              <div class="msg-mock-sender">🤖 TimeTrack Bot</div>
+              <div class="msg-mock-text">
+                ✅ <span class="hi">Сессия завершена!</span><br><br>
+                <span class="label">Проект:</span> <span class="val">Орг. бот</span><br>
+                <span class="label">Задача:</span> <span class="val">Написать API</span><br>
+                <span class="label">Время:</span> <span class="val">1ч 43м</span><br>
+                <span class="label">Сумма:</span> <span class="val">858 ₽</span> (500 ₽/ч)<br><br>
+                Задача выполнена?
+              </div>
+              <div class="msg-buttons">
+                <div class="msg-btn-row">
+                  <div class="msg-btn green">✅ Да, выполнена</div>
+                  <div class="msg-btn">❌ Нет, продолжу</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="vflow-item">
+        <div class="vflow-left">
+          <div class="vflow-dot success">5а</div>
+          <div class="vflow-line"></div>
+        </div>
+        <div class="vflow-content">
+          <div class="vflow-title">«Да, выполнена» — задача закрыта</div>
+          <div class="vflow-desc">Задача помечается как выполненная. Бот предлагает продолжить работу</div>
+          <div class="vflow-buttons">
+            <span class="btn-mock primary">📂 К проекту (выбрать след. задачу)</span>
+            <span class="btn-mock secondary">🏠 В главное меню</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="vflow-item">
+        <div class="vflow-left">
+          <div class="vflow-dot">5б</div>
+        </div>
+        <div class="vflow-content">
+          <div class="vflow-title">«Нет, продолжу» — задача открыта</div>
+          <div class="vflow-desc">Задача остаётся незавершённой. Время засчитано. Таймер остановлен.</div>
+          <div class="vflow-buttons">
+            <span class="btn-mock secondary">🏠 В главное меню</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <h3>Ручной ввод времени (задним числом)</h3>
+    <p>Пользователь может добавить запись о работе в прошлом — вчера, позавчера и т.д.</p>
+
+    <div class="grid-2">
+      <div>
+        <div class="vflow">
+          <div class="vflow-item">
+            <div class="vflow-left">
+              <div class="vflow-dot active">1</div>
+              <div class="vflow-line"></div>
+            </div>
+            <div class="vflow-content">
+              <div class="vflow-title">Меню → «📁 Мои проекты» → Задача → «⏰ Добавить запись»</div>
+              <div class="vflow-desc">Или через «📊 Моя статистика» → «+ Добавить запись вручную»</div>
+            </div>
+          </div>
+          <div class="vflow-item">
+            <div class="vflow-left">
+              <div class="vflow-dot active">2</div>
+              <div class="vflow-line"></div>
+            </div>
+            <div class="vflow-content">
+              <div class="vflow-title">Бот спрашивает дату начала работы</div>
+              <div class="vflow-desc">Форматы: <code>DD.MM.YYYY</code> или <code>вчера</code>, <code>позавчера</code></div>
+            </div>
+          </div>
+          <div class="vflow-item">
+            <div class="vflow-left">
+              <div class="vflow-dot active">3</div>
+              <div class="vflow-line"></div>
+            </div>
+            <div class="vflow-content">
+              <div class="vflow-title">Бот спрашивает время начала и конца</div>
+              <div class="vflow-desc">Формат: <code>ЧЧ:ММ - ЧЧ:ММ</code>, например <code>09:30 - 13:45</code></div>
+            </div>
+          </div>
+          <div class="vflow-item">
+            <div class="vflow-left">
+              <div class="vflow-dot success">4</div>
+            </div>
+            <div class="vflow-content">
+              <div class="vflow-title">Подтверждение и сохранение</div>
+              <div class="vflow-desc">Запись добавляется в статистику с пометкой «ручной ввод»</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="msg-mock">
+          <div class="msg-mock-sender">🤖 TimeTrack Bot</div>
+          <div class="msg-mock-text">
+            📝 <span class="hi">Добавить запись вручную</span><br><br>
+            <span class="label">Проект:</span> <span class="val">Орг. бот</span><br>
+            <span class="label">Задача:</span> <span class="val">Написать API</span><br><br>
+            Введите дату работы (формат <span class="val">ДД.ММ.ГГГГ</span>):
+          </div>
+        </div>
+        <div class="msg-mock">
+          <div class="msg-mock-sender">🤖 TimeTrack Bot</div>
+          <div class="msg-mock-text">
+            Введите временной диапазон:<br>
+            Формат: <span class="val">09:30 - 13:45</span>
+          </div>
+        </div>
+        <div class="msg-mock">
+          <div class="msg-mock-sender">🤖 TimeTrack Bot</div>
+          <div class="msg-mock-text">
+            ✅ <span class="hi">Запись добавлена!</span><br><br>
+            <span class="label">Дата:</span> <span class="val">09.03.2026</span><br>
+            <span class="label">Время:</span> <span class="val">09:30 — 13:45 (4ч 15м)</span><br>
+            <span class="label">Сумма:</span> <span class="val">2125 ₽</span><br>
+            <span class="label">Тип:</span> <span class="val">✏️ Ручной ввод</span>
+          </div>
+          <div class="msg-buttons">
+            <div class="msg-btn-row">
+              <div class="msg-btn accent">🏠 Главное меню</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 5: PROJECTS -->
+  <div class="section" id="ux-projects">
+    <div class="section-header">
+      <div class="section-num">05</div>
+      <h2>Управление проектами и задачами</h2>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <h3>Список проектов (📁 Мои проекты)</h3>
+        <div class="msg-mock">
+          <div class="msg-mock-sender">🤖 TimeTrack Bot</div>
+          <div class="msg-mock-text">
+            📁 <span class="hi">Мои проекты</span> — Март 2026<br><br>
+            Выберите проект для управления:
+          </div>
+          <div class="msg-buttons">
+            <div class="msg-btn-row">
+              <div class="msg-btn">📂 Орг. бот</div>
+              <div class="msg-btn purple">⚙️</div>
+            </div>
+            <div class="msg-btn-row">
+              <div class="msg-btn">🌐 Сайт организации</div>
+              <div class="msg-btn purple">⚙️</div>
+            </div>
+            <div class="msg-btn-row">
+              <div class="msg-btn green">➕ Добавить проект</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="callout info">
+          <div class="callout-icon">💡</div>
+          <div class="callout-text"><strong>Дедлайн-бейджи:</strong> Рядом с проектом/задачей отображается ⚠️ если до дедлайна &lt; 3 дней, и 🔴 если дедлайн просрочен</div>
+        </div>
+
+        <h3>Меню управления проектом (кнопка ⚙️)</h3>
+        <div class="msg-mock">
+          <div class="msg-mock-sender">🤖 TimeTrack Bot</div>
+          <div class="msg-mock-text">
+            ⚙️ <span class="hi">Настройки проекта</span><br>
+            <span class="val">Орг. бот</span><br><br>
+            <span class="label">Часов выделено:</span> <span class="val">40ч</span><br>
+            <span class="label">Потрачено:</span> <span class="val">12ч 30м</span><br>
+            <span class="label">Дедлайн:</span> <span class="val">31.03.2026</span>
+          </div>
+          <div class="msg-buttons">
+            <div class="msg-btn-row">
+              <div class="msg-btn">✏️ Редактировать</div>
+              <div class="msg-btn" style="color:var(--danger);border-color:rgba(239,68,68,0.3)">🗑 Удалить</div>
+            </div>
+            <div class="msg-btn-row">
+              <div class="msg-btn">← Назад</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h3>Добавить проект (форма)</h3>
+        <div class="vflow">
+          <div class="vflow-item">
+            <div class="vflow-left">
+              <div class="vflow-dot active">1</div>
+              <div class="vflow-line"></div>
+            </div>
+            <div class="vflow-content">
+              <div class="vflow-title">Название проекта</div>
+              <div class="vflow-desc">Текстовый ввод</div>
+            </div>
+          </div>
+          <div class="vflow-item">
+            <div class="vflow-left">
+              <div class="vflow-dot active">2</div>
+              <div class="vflow-line"></div>
+            </div>
+            <div class="vflow-content">
+              <div class="vflow-title">Квота часов (необязательно)</div>
+              <div class="vflow-desc">Число часов на весь проект, или пропустить</div>
+              <div class="vflow-buttons">
+                <span class="btn-mock secondary">Пропустить →</span>
+              </div>
+            </div>
+          </div>
+          <div class="vflow-item">
+            <div class="vflow-left">
+              <div class="vflow-dot active">3</div>
+              <div class="vflow-line"></div>
+            </div>
+            <div class="vflow-content">
+              <div class="vflow-title">Дедлайн проекта (необязательно)</div>
+              <div class="vflow-desc">Формат <code>ДД.ММ.ГГГГ</code> или пропустить</div>
+              <div class="vflow-buttons">
+                <span class="btn-mock secondary">Пропустить →</span>
+              </div>
+            </div>
+          </div>
+          <div class="vflow-item">
+            <div class="vflow-left">
+              <div class="vflow-dot success">4</div>
+            </div>
+            <div class="vflow-content">
+              <div class="vflow-title">Проект создан</div>
+              <div class="vflow-desc">Предложение добавить первую задачу</div>
+              <div class="vflow-buttons">
+                <span class="btn-mock primary">➕ Добавить задачу</span>
+                <span class="btn-mock secondary">Позже</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <h3>Управление задачами внутри проекта</h3>
+
+    <div class="grid-2">
+      <div>
+        <div class="msg-mock">
+          <div class="msg-mock-sender">🤖 TimeTrack Bot</div>
+          <div class="msg-mock-text">
+            📂 <span class="hi">Орг. бот</span> — Задачи<br><br>
+            <span class="label">Прогресс квоты:</span> <span class="val">12.5 / 40ч</span> [███░░░░░]<br>
+            <span class="label">Осталось до дедлайна:</span> <span class="val">21 день</span>
+          </div>
+          <div class="msg-buttons">
+            <div class="msg-btn-row">
+              <div class="msg-btn">🔵 Написать API</div>
+              <div class="msg-btn purple">⚙️</div>
+            </div>
+            <div class="msg-btn-row">
+              <div class="msg-btn">✅ Дизайн макета</div>
+              <div class="msg-btn purple">⚙️</div>
+            </div>
+            <div class="msg-btn-row">
+              <div class="msg-btn green">➕ Добавить задачу</div>
+            </div>
+            <div class="msg-btn-row">
+              <div class="msg-btn">← К проектам</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h4>Форма добавления задачи</h4>
+        <ul class="styled">
+          <li><strong>Название задачи</strong> — обязательно</li>
+          <li><strong>Квота часов</strong> — необязательно; при превышении суммарной квоты проекта — ошибка валидации</li>
+          <li><strong>Дедлайн задачи</strong> — необязательно</li>
+        </ul>
+
+        <div class="callout warn">
+          <div class="callout-icon">⚠️</div>
+          <div class="callout-text">
+            <strong>Валидация квот:</strong> Сумма часов всех задач проекта не должна превышать квоту проекта. При нарушении бот показывает ошибку с указанием доступного остатка.
+          </div>
+        </div>
+
+        <h4>История задачи</h4>
+        <p>Кнопка ⚙️ рядом с задачей → <strong>📋 История</strong>:</p>
+        <ul class="styled">
+          <li>Список всех записей по задаче (дата, время, продолжительность)</li>
+          <li>Тип записи: 🤖 авто / ✏️ ручной ввод</li>
+          <li>Итого часов на задачу</li>
+          <li>Статус: выполнена / в работе / не начата</li>
+          <li>Быстрее/медленнее/точно по дедлайну</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 6: STATS -->
+  <div class="section" id="ux-stats">
+    <div class="section-header">
+      <div class="section-num">06</div>
+      <h2>Статистика и просмотр записей</h2>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <h3>Моя статистика (📊)</h3>
+        <div class="msg-mock">
+          <div class="msg-mock-sender">🤖 TimeTrack Bot — Статистика</div>
+          <div class="msg-mock-text">
+            👤 <span class="val">Лев Иванов</span> · <span class="label">500 ₽/ч</span><br>
+            📅 <span class="label">Сегодня:</span> <span class="val">10 марта 2026</span><br><br>
+
+            <span class="label">━━━ СЕГОДНЯ ━━━</span><br>
+            ⏱ Отработано: <span class="val">2ч 15м</span><br>
+            📝 Записей: <span class="val">3</span><br>
+            💰 Сумма: <span class="val">1125 ₽</span><br><br>
+
+            <span class="label">━━━ НЕДЕЛЯ ━━━</span><br>
+            ⏱ Отработано: <span class="val">14ч 30м</span><br>
+            💰 Сумма: <span class="val">7250 ₽</span><br><br>
+
+            <span class="label">━━━ МЕСЯЦ (март) ━━━</span><br>
+            ⏱ Отработано: <span class="val">32ч 45м</span><br>
+            💰 Сумма: <span class="val">16375 ₽</span><br>
+            📆 Рабочих дней отработано: <span class="val">7 из 21</span><br>
+            ⏱ Среднее/день: <span class="val">4ч 41м</span><br><br>
+
+            <span class="label">━━━ ПО ПРОЕКТАМ ━━━</span><br>
+            📂 Орг. бот: <span class="val">18ч 20м</span><br>
+            🌐 Сайт орг.: <span class="val">14ч 25м</span>
+          </div>
+          <div class="msg-buttons">
+            <div class="msg-btn-row">
+              <div class="msg-btn">📝 Записи сегодня</div>
+              <div class="msg-btn accent">📥 Excel-отчёт</div>
+            </div>
+            <div class="msg-btn-row">
+              <div class="msg-btn green">⏰ Добавить запись вручную</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h3>Записи за сегодня (📝)</h3>
+        <div class="msg-mock">
+          <div class="msg-mock-sender">🤖 TimeTrack Bot — Записи за сегодня</div>
+          <div class="msg-mock-text">
+            📅 <span class="val">10 марта 2026</span><br><br>
+
+            <span class="label">1.</span> <span class="val">Написать API</span> · Орг. бот<br>
+            &nbsp;&nbsp;&nbsp;⏱ 09:15 — 11:02 (1ч 47м) · 894 ₽<br><br>
+
+            <span class="label">2.</span> <span class="val">Верстка лендинга</span> · Сайт орг.<br>
+            &nbsp;&nbsp;&nbsp;⏱ 11:30 — 12:00 (30м) · 250 ₽ ✏️<br><br>
+
+            <span class="label">3.</span> <span class="val">Написать API</span> · Орг. бот<br>
+            &nbsp;&nbsp;&nbsp;⏱ 13:45 — 13:53 (8м) · 67 ₽<br><br>
+
+            <span class="label">Итого:</span> <span class="val">2ч 25м · 1211 ₽</span>
+          </div>
+          <div class="msg-buttons">
+            <div class="msg-btn-row">
+              <div class="msg-btn">🏠 Главное меню</div>
+            </div>
+          </div>
+        </div>
+
+        <h3>Достижения в статистике</h3>
+        <ul class="styled">
+          <li>🏆 <strong>Быстрее дедлайна</strong> — задачи, закрытые раньше срока</li>
+          <li>⚡ <strong>Скорость</strong> — сравнение план/факт по каждой задаче</li>
+          <li>🎯 <strong>В срок</strong> — задачи, выполненные в дедлайн ±1 день</li>
+          <li>🐢 <strong>Задержка</strong> — задачи, выполненные после дедлайна</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 7: ADMIN UX -->
+  <div class="section" id="ux-admin">
+    <div class="section-header">
+      <div class="section-num">07</div>
+      <h2>UX/UI — Маршруты администратора</h2>
+    </div>
+
+    <div class="part-header" style="margin-bottom:24px">
+      <div class="part-num">ADMIN</div>
+      <div>
+        <div class="part-title">Панель администратора</div>
+        <div class="part-sub">Доступна суперадмину и назначенным администраторам</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <h3>Главное меню администратора</h3>
+        <div class="keyboard-mock">
+          <div class="keyboard-row">
+            <div class="keyboard-btn active">👥 Управление пользователями</div>
+            <div class="keyboard-btn active">📊 Статистика (все)</div>
+          </div>
+          <div class="keyboard-row">
+            <div class="keyboard-btn" style="color:var(--accent2)">🛡️ Управление админами</div>
+            <div class="keyboard-btn">📥 Экспорт отчётов</div>
+          </div>
+          <div class="keyboard-row">
+            <div class="keyboard-btn">← Главное меню</div>
+            <div class="keyboard-btn">&nbsp;</div>
+          </div>
+        </div>
+        <p style="font-size:11px;color:var(--text-dim);margin-top:8px">* «Управление админами» видит только <strong>суперадмин</strong></p>
+
+        <h3>Управление пользователями</h3>
+        <div class="msg-mock">
+          <div class="msg-mock-sender">🛡️ Панель — Пользователи</div>
+          <div class="msg-mock-text">
+            <span class="label">Ожидают одобрения:</span> <span class="val">2</span><br>
+            <span class="label">Активных:</span> <span class="val">8</span><br>
+            <span class="label">Заблокированных:</span> <span class="val">1</span>
+          </div>
+          <div class="msg-buttons">
+            <div class="msg-btn-row">
+              <div class="msg-btn warn">⏳ Новые заявки (2)</div>
+            </div>
+            <div class="msg-btn-row">
+              <div class="msg-btn">👥 Все пользователи</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h3>Одобрение заявки пользователя</h3>
+        <div class="msg-mock">
+          <div class="msg-mock-sender">🛡️ Новая заявка</div>
+          <div class="msg-mock-text">
+            👤 <span class="val">Иван Петров</span><br>
+            📧 <span class="val">ivan@example.com</span><br>
+            🆔 TG: <span class="val">@ivanpetrov</span><br>
+            📅 Зарегистрирован: <span class="val">10.03.2026 18:45</span>
+          </div>
+          <div class="msg-buttons">
+            <div class="msg-btn-row">
+              <div class="msg-btn green">✅ Одобрить</div>
+              <div class="msg-btn" style="color:var(--danger);border-color:rgba(239,68,68,0.3)">❌ Отклонить</div>
+            </div>
+          </div>
+        </div>
+
+        <h3>После одобрения → Установить ставку</h3>
+        <div class="msg-mock">
+          <div class="msg-mock-sender">🛡️ Установить ставку</div>
+          <div class="msg-mock-text">
+            Пользователь <span class="val">Иван Петров</span> одобрен!<br><br>
+            Введите почасовую ставку (₽/ч):
+          </div>
+        </div>
+
+        <h3>Просмотр и изменение пользователя</h3>
+        <div class="msg-mock">
+          <div class="msg-mock-sender">🛡️ Пользователь</div>
+          <div class="msg-mock-text">
+            👤 <span class="val">Лев Иванов</span><br>
+            📧 <span class="val">lev@example.com</span><br>
+            💰 Ставка: <span class="val">500 ₽/ч</span><br>
+            📊 За месяц: <span class="val">32ч 45м / 16375 ₽</span><br>
+            🔘 Статус: <span style="color:var(--accent3)">ACTIVE</span>
+          </div>
+          <div class="msg-buttons">
+            <div class="msg-btn-row">
+              <div class="msg-btn">✏️ Изменить ставку</div>
+              <div class="msg-btn" style="color:var(--danger);border-color:rgba(239,68,68,0.3)">🚫 Заблокировать</div>
+            </div>
+            <div class="msg-btn-row">
+              <div class="msg-btn accent">📊 Статистика</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <h3>Управление администраторами (только суперадмин)</h3>
+    <div class="grid-2">
+      <div>
+        <div class="msg-mock">
+          <div class="msg-mock-sender">👑 Суперадмин — Управление админами</div>
+          <div class="msg-mock-text">
+            Текущие администраторы:<br><br>
+            🛡️ <span class="val">@user_one</span> · Лев Иванов<br>
+            🛡️ <span class="val">@user_two</span> · Мария Смирнова<br>
+          </div>
+          <div class="msg-buttons">
+            <div class="msg-btn-row">
+              <div class="msg-btn green">➕ Назначить нового администратора</div>
+            </div>
+            <div class="msg-btn-row">
+              <div class="msg-btn" style="color:var(--danger)">➖ Снять права администратора</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <h4>Назначение администратора</h4>
+        <ul class="styled">
+          <li>Суперадмин вводит <code>@username</code> пользователя</li>
+          <li>Бот проверяет, существует ли такой пользователь в системе</li>
+          <li>Бот показывает карточку пользователя для подтверждения</li>
+          <li>После подтверждения — пользователь получает роль <code>ADMIN</code></li>
+          <li>Пользователь получает уведомление о назначении</li>
+        </ul>
+
+        <div class="callout warn">
+          <div class="callout-icon">⚠️</div>
+          <div class="callout-text"><strong>Ограничения:</strong> Администратор не может назначать других администраторов. Снять права администратора может только суперадмин.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 8: NOTIFICATIONS -->
+  <div class="section" id="notifications">
+    <div class="section-header">
+      <div class="section-num">08</div>
+      <h2>Система уведомлений</h2>
+    </div>
+
+    <div class="callout info">
+      <div class="callout-icon">ℹ️</div>
+      <div class="callout-text"><strong>По умолчанию уведомления отключены.</strong> Пользователь включает нужные типы через ⚙️ Настройки → 🔔 Уведомления</div>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <h3>Настройки уведомлений</h3>
+        <div class="msg-mock">
+          <div class="msg-mock-sender">⚙️ Настройки — Уведомления</div>
+          <div class="msg-mock-text">
+            Управляйте уведомлениями:
+          </div>
+          <div class="msg-buttons">
+            <div class="msg-btn-row">
+              <div class="msg-btn">⚠️ Дедлайн задачи истёк: <span style="color:var(--danger)">ВЫКЛ</span></div>
+            </div>
+            <div class="msg-btn-row">
+              <div class="msg-btn">🚀 Проект закрыт раньше срока: <span style="color:var(--accent3)">ВКЛ</span></div>
+            </div>
+            <div class="msg-btn-row">
+              <div class="msg-btn">🎉 Итог месяца + Excel: <span style="color:var(--accent3)">ВКЛ</span></div>
+            </div>
+            <div class="msg-btn-row">
+              <div class="msg-btn">📅 Напоминание начать работу: <span style="color:var(--danger)">ВЫКЛ</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h3>Типы уведомлений</h3>
+        <div class="timeline">
+          <div class="timeline-item">
+            <div class="timeline-label">Тип 1</div>
+            <div class="timeline-title">⚠️ Дедлайн задачи/проекта истёк</div>
+            <div class="timeline-desc">Отправляется в момент наступления дедлайна (задача ещё не выполнена). Текст: «Дедлайн задачи [имя] в проекте [проект] истёк!»</div>
+          </div>
+          <div class="timeline-item purple">
+            <div class="timeline-label">Тип 2</div>
+            <div class="timeline-title">🚀 Задача выполнена раньше дедлайна</div>
+            <div class="timeline-desc">Отправляется при закрытии задачи, если текущая дата раньше дедлайна. «Отлично! Вы завершили [задача] на X дней раньше!»</div>
+          </div>
+          <div class="timeline-item purple">
+            <div class="timeline-label">Тип 3</div>
+            <div class="timeline-title">🎊 Проект закрыт раньше срока</div>
+            <div class="timeline-desc">Отправляется когда все задачи проекта выполнены до дедлайна. «Поздравляем! Проект [название] завершён досрочно!»</div>
+          </div>
+          <div class="timeline-item green">
+            <div class="timeline-label">Тип 4</div>
+            <div class="timeline-title">🎉 Итог месяца (1-е число следующего месяца)</div>
+            <div class="timeline-desc">Автоматически отправляется в 09:00 первого числа. Содержит краткую статистику за прошлый месяц и прикрепляет Excel-отчёт.</div>
+          </div>
+          <div class="timeline-item">
+            <div class="timeline-label">Тип 5</div>
+            <div class="timeline-title">📅 Ежедневное напоминание (опционально)</div>
+            <div class="timeline-desc">Пользователь настраивает время напоминания. «Не забудьте начать трекинг сегодня!»</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PART 2 HEADER -->
+  <div class="part-header">
+    <div>
+      <div class="part-num">ЧАСТЬ II</div>
+    </div>
+    <div>
+      <div class="part-title">Техническая реализация</div>
+      <div class="part-sub">Стек, архитектура, БД, логика трекинга, Excel-отчёт</div>
+    </div>
+  </div>
+
+  <!-- SECTION 9: TECH -->
+  <div class="section" id="tech">
+    <div class="section-header">
+      <div class="section-num">09</div>
+      <h2>Техническая реализация</h2>
+    </div>
+
+    <div class="grid-3">
+      <div class="card card-accent">
+        <h4>🐍 Backend</h4>
+        <ul class="styled">
+          <li><strong>Python 3.11+</strong></li>
+          <li><strong>aiogram 3.x</strong> — Telegram Bot framework с FSM</li>
+          <li><strong>SQLAlchemy 2.0</strong> + asyncpg — ORM + async</li>
+          <li><strong>PostgreSQL 15+</strong> — основная БД</li>
+          <li><strong>Redis</strong> — хранение FSM состояний</li>
+          <li><strong>APScheduler</strong> — планировщик задач (уведомления, итоги месяца)</li>
+        </ul>
+      </div>
+      <div class="card card-purple">
+        <h4>📦 Инфраструктура</h4>
+        <ul class="styled">
+          <li><strong>Docker + Docker Compose</strong> — контейнеризация</li>
+          <li><strong>Nginx</strong> — reverse proxy (webhook mode)</li>
+          <li>Режим: <strong>Webhook</strong> (production) / Polling (dev)</li>
+          <li><strong>Alembic</strong> — миграции БД</li>
+          <li><strong>python-dotenv</strong> — конфиг через .env</li>
+        </ul>
+      </div>
+      <div class="card card-green">
+        <h4>📊 Excel & Доп.</h4>
+        <ul class="styled">
+          <li><strong>openpyxl</strong> — генерация Excel-отчётов</li>
+          <li><strong>pytz / zoneinfo</strong> — работа с timezone</li>
+          <li><strong>Loguru</strong> — логирование</li>
+          <li><strong>Pydantic</strong> — валидация данных</li>
+          <li><strong>pytest + pytest-asyncio</strong> — тесты</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Архитектура бота</h3>
+    <pre><code><span class="code-comment"># Структура проекта</span>
+timetrack_bot/
+├── bot/
+│   ├── handlers/
+│   │   ├── <span class="code-str">start.py</span>          <span class="code-comment"># /start, /help, главное меню</span>
+│   │   ├── <span class="code-str">registration.py</span>   <span class="code-comment"># FSM регистрации</span>
+│   │   ├── <span class="code-str">tracking.py</span>       <span class="code-comment"># Трекинг времени, лд</span>
+│   │   ├── <span class="code-str">projects.py</span>       <span class="code-comment"># CRUD проектов</span>
+│   │   ├── <span class="code-str">tasks.py</span>          <span class="code-comment"># CRUD задач</span>
+│   │   ├── <span class="code-str">stats.py</span>          <span class="code-comment"># Статистика, записи</span>
+│   │   ├── <span class="code-str">settings.py</span>       <span class="code-comment"># Настройки, уведомления</span>
+│   │   └── <span class="code-str">admin.py</span>          <span class="code-comment"># Панель администратора</span>
+│   ├── keyboards/
+│   │   ├── <span class="code-str">reply.py</span>          <span class="code-comment"># ReplyKeyboardMarkup</span>
+│   │   └── <span class="code-str">inline.py</span>         <span class="code-comment"># InlineKeyboardMarkup</span>
+│   ├── states/
+│   │   └── <span class="code-str">states.py</span>         <span class="code-comment"># FSM StatesGroup</span>
+│   ├── middlewares/
+│   │   └── <span class="code-str">auth.py</span>           <span class="code-comment"># Проверка прав доступа</span>
+│   └── <span class="code-str">filters.py</span>          <span class="code-comment"># IsAdmin, IsSuperAdmin, IsActive</span>
+├── db/
+│   ├── <span class="code-str">models.py</span>           <span class="code-comment"># SQLAlchemy ORM models</span>
+│   ├── <span class="code-str">repositories/</span>       <span class="code-comment"># CRUD операции</span>
+│   └── <span class="code-str">session.py</span>          <span class="code-comment"># Async session factory</span>
+├── services/
+│   ├── <span class="code-str">tracking.py</span>         <span class="code-comment"># Логика сессий, подсчёт времени</span>
+│   ├── <span class="code-str">stats.py</span>            <span class="code-comment"># Агрегация статистики</span>
+│   ├── <span class="code-str">excel.py</span>            <span class="code-comment"># Генерация Excel-отчётов</span>
+│   └── <span class="code-str">notifications.py</span>    <span class="code-comment"># Логика уведомлений</span>
+├── scheduler/
+│   └── <span class="code-str">tasks.py</span>            <span class="code-comment"># APScheduler jobs</span>
+├── config/
+│   └── <span class="code-str">settings.py</span>         <span class="code-comment"># Pydantic Settings из .env</span>
+└── <span class="code-str">main.py</span>                 <span class="code-comment"># Точка входа</span></code></pre>
+
+    <h3>Логика трекинга времени</h3>
+    <div class="grid-2">
+      <div>
+        <pre><code><span class="code-comment"># services/tracking.py — Ключевая логика</span>
+
+<span class="code-kw">async def</span> <span class="code-type">start_session</span>(
+    user_id: <span class="code-type">int</span>,
+    task_id: <span class="code-type">int</span>,
+    started_at: <span class="code-type">datetime</span> | <span class="code-type">None</span> = <span class="code-str">None</span>
+) -> <span class="code-type">TimeSession</span>:
+    <span class="code-comment"># Проверить нет ли активной сессии</span>
+    active = <span class="code-kw">await</span> get_active_session(user_id)
+    <span class="code-kw">if</span> active:
+        <span class="code-kw">raise</span> AlreadyTrackingError(active)
+    
+    session = TimeSession(
+        user_id=user_id,
+        task_id=task_id,
+        started_at=started_at <span class="code-kw">or</span> utcnow()
+    )
+    <span class="code-kw">return await</span> save(session)
+
+<span class="code-kw">async def</span> <span class="code-type">stop_session</span>(
+    user_id: <span class="code-type">int</span>,
+    ended_at: <span class="code-type">datetime</span> | <span class="code-type">None</span> = <span class="code-str">None</span>
+) -> <span class="code-type">SessionResult</span>:
+    session = <span class="code-kw">await</span> get_active_session(user_id)
+    session.ended_at = ended_at <span class="code-kw">or</span> utcnow()
+    session.duration_min = calc_duration(
+        session.started_at, session.ended_at
+    )
+    
+    user = <span class="code-kw">await</span> get_user(user_id)
+    session.amount = (
+        session.duration_min / <span class="code-num">60</span>
+    ) * user.rate_per_hour
+    
+    <span class="code-kw">return await</span> save(session)</code></pre>
+      </div>
+      <div>
+        <h4>Обработка команды «лд»</h4>
+        <ul class="styled">
+          <li>Middleware перехватывает все входящие сообщения</li>
+          <li>Если текст == «лд» (case-insensitive, trim) — вызывается <code>stop_session()</code></li>
+          <li>Работает из любого состояния FSM</li>
+          <li>Если активной сессии нет — бот сообщает об этом</li>
+        </ul>
+
+        <h4>Ручной ввод задним числом</h4>
+        <ul class="styled">
+          <li>Отдельный FSM <code>ManualEntry</code></li>
+          <li>Валидация: дата не из будущего</li>
+          <li>Запись сохраняется с флагом <code>is_manual=True</code></li>
+          <li>Перекрытие по времени — предупреждение (не блокирующее)</li>
+        </ul>
+
+        <h4>Подсчёт статистики</h4>
+        <ul class="styled">
+          <li>«Рабочих дней» — дни, в которые есть хотя бы 1 запись</li>
+          <li>«Среднее время/день» = total_minutes / рабочих_дней</li>
+          <li>Все суммы пересчитываются «на лету» из БД (не кешируются)</li>
+          <li>Timezone: хранение UTC, отображение в настроенном TZ пользователя</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 10: DB -->
+  <div class="section" id="db">
+    <div class="section-header">
+      <div class="section-num">10</div>
+      <h2>Схема базы данных</h2>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <div class="schema-table">
+          <div class="schema-header">users</div>
+          <div class="schema-row">
+            <div class="schema-field">id<span class="schema-pk">PK</span></div>
+            <div class="schema-type">BIGINT</div>
+            <div class="schema-desc">Telegram user_id</div>
+          </div>
+          <div class="schema-row">
+            <div class="schema-field">username</div>
+            <div class="schema-type">VARCHAR(64)</div>
+            <div class="schema-desc">@username (nullable)</div>
+          </div>
+          <div class="schema-row">
+            <div class="schema-field">full_name</div>
+            <div class="schema-type">VARCHAR(128)</div>
+            <div class="schema-desc">Имя из регистрации</div>
+          </div>
+          <div class="schema-row">
+            <div class="schema-field">email</div>
+            <div class="schema-type">VARCHAR(255)</div>
+            <div class="schema-desc">Email из регистрации</div>
+          </div>
+          <div class="schema-row">
+            <div class="schema-field">role</div>
+            <div class="schema-type">ENUM</div>
+            <div class="schema-desc">user / admin / superadmin</div>
+          </div>
+          <div class="schema-row">
+            <div class="schema-field">status</div>
+            <div class="schema-type">ENUM</div>
+            <div class="schema-desc">pending / active / blocked / rejected</div>
+          </div>
+          <div class="schema-row">
+            <div class="schema-field">rate_per_hour</div>
+            <div class="schema-type">NUMERIC(10,2)</div>
+            <div class="schema-desc">Ставка ₽/час</div>
+          </div>
+          <div class="schema-row">
+            <div class="schema-field">timezone</div>
+            <div class="schema-type">VARCHAR(64)</div>
+            <div class="schema-desc">Default: Europe/Moscow</div>
+          </div>
+          <div class="schema-row">
+            <div class="schema-field">notif_settings</div>
+            <div class="schema-type">JSONB</div>
+            <div class="schema-desc">{deadline: bool, early: bool, monthly: bool, daily: bool}</div>
+          </div>
+          <div class="schema-row">
+            <div class="schema-field">created_at</div>
+            <div class="schema-type">TIMESTAMPTZ</div>
+            <div class="schema-desc">Дата регистрации</div>
+          </div>
+        </div>
+
+        <div class="schema-table">
+          <div class="schema-header">projects</div>
+          <div class="schema-row">
+            <div class="schema-field">id<span class="schema-pk">PK</span></div>
+            <div class="schema-type">UUID</div>
+            <div class="schema-desc">Primary key</div>
+          </div>
+          <div class="schema-row">
+            <div class="schema-field">user_id<span class="schema-fk">FK</span></div>
+            <div class="schema-type">BIGINT</div>
+            <div class="schema-desc">→ users.id</div>
+          </div>
+          <div class="schema-row">
+            <div class="schema-field">name</div>
+            <div class="schema-type">VARCHAR(128)</div>
+            <div class="schema-desc">Название проекта</div>
+          </div>
+          <div class="schema-row">
+            <div class="schema-field">hour_quota</div>
+            <div class="schema-type">NUMERIC(8,2)</div>
+            <div class="schema-desc">Квота часов (nullable)</div>
+          </div>
+          <div class="schema-row">
+            <div class="schema-field">deadline</div>
+            <div class="schema-type">DATE</div>
+            <div class="schema-desc">Дедлайн (nullable)</div>
+          </div>
+          <div class="schema-row">
+            <div class="schema-field">status</div>
+            <div class="schema-type">ENUM</div>
+            <div class="schema-desc">active / completed / archived</div>
+          </div>
+          <div class="schema-row">
+            <div class="schema-field">month_year</div>
+            <div class="schema-type">VARCHAR(7)</div>
+            <div class="schema-desc">2026-03 (месяц проекта)</div>
+          </div>
+          <div class="schema-row">
+            <div class="schema-field">created_at</div>
+            <div class="schema-type">TIMESTAMPTZ</div>
+            <div class="schema-desc"></div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="schema-table">
+          <div class="schema-header">tasks</div>
+          <div class="schema-row">
+            <div class="schema-field">id<span class="schema-pk">PK</span></div>
+            <div class="schema-type">UUID</div>
+            <div class="schema-desc">Primary key</div>
+          </div>
+          <div class="schema-row">
+            <div class="schema-field">project_id<span class="schema-fk">FK</span></div>
+            <div class="schema-type">UUID</div>
+            <div class="schema-desc">→ projects.id</div>
+          </div>
+          <div class="schema-row">
+            <div class="schema-field">name</div>
+            <div class="schema-type">VARCHAR(200)</div>
+            <div class="schema-desc">Название задачи</div>
+          </div>
+          <div class="schema-row">
+            <div class="schema-field">hour_quota</div>
+            <div class="schema-type">NUMERIC(8,2)</div>
+            <div class="schema-desc">Квота часов (nullable)</div>
+          </div>
+          <div class="schema-row">
+            <div class="schema-field">deadline</div>
+            <div class="schema-type">DATE</div>
+            <div class="schema-desc">Дедлайн задачи (nullable)</div>
+          </div>
+          <div class="schema-row">
+            <div class="schema-field">status</div>
+            <div class="schema-type">ENUM</div>
+            <div class="schema-desc">open / in_progress / done</div>
+          </div>
+          <div class="schema-row">
+            <div class="schema-field">completed_at</div>
+            <div class="schema-type">TIMESTAMPTZ</div>
+            <div class="schema-desc">Когда выполнена (nullable)</div>
+          </div>
+          <div class="schema-row">
+            <div class="schema-field">created_at</div>
+            <div class="schema-type">TIMESTAMPTZ</div>
+            <div class="schema-desc"></div>
+          </div>
+        </div>
+
+        <div class="schema-table">
+          <div class="schema-header">time_sessions</div>
+          <div class="schema-row">
+            <div class="schema-field">id<span class="schema-pk">PK</span></div>
+            <div class="schema-type">UUID</div>
+            <div class="schema-desc">Primary key</div>
+          </div>
+          <div class="schema-row">
+            <div class="schema-field">user_id<span class="schema-fk">FK</span></div>
+            <div class="schema-type">BIGINT</div>
+            <div class="schema-desc">→ users.id</div>
+          </div>
+          <div class="schema-row">
+            <div class="schema-field">task_id<span class="schema-fk">FK</span></div>
+            <div class="schema-type">UUID</div>
+            <div class="schema-desc">→ tasks.id</div>
+          </div>
+          <div class="schema-row">
+            <div class="schema-field">started_at</div>
+            <div class="schema-type">TIMESTAMPTZ</div>
+            <div class="schema-desc">Время начала</div>
+          </div>
+          <div class="schema-row">
+            <div class="schema-field">ended_at</div>
+            <div class="schema-type">TIMESTAMPTZ</div>
+            <div class="schema-desc">Время конца (NULL = активна)</div>
+          </div>
+          <div class="schema-row">
+            <div class="schema-field">duration_min</div>
+            <div class="schema-type">INTEGER</div>
+            <div class="schema-desc">Длительность в минутах</div>
+          </div>
+          <div class="schema-row">
+            <div class="schema-field">amount</div>
+            <div class="schema-type">NUMERIC(10,2)</div>
+            <div class="schema-desc">Сумма ₽</div>
+          </div>
+          <div class="schema-row">
+            <div class="schema-field">is_manual</div>
+            <div class="schema-type">BOOLEAN</div>
+            <div class="schema-desc">Ручной ввод?</div>
+          </div>
+          <div class="schema-row">
+            <div class="schema-field">rate_snapshot</div>
+            <div class="schema-type">NUMERIC(10,2)</div>
+            <div class="schema-desc">Ставка на момент записи</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="callout info">
+      <div class="callout-icon">💡</div>
+      <div class="callout-text"><strong>Активная сессия:</strong> <code>ended_at IS NULL</code> — признак активного трекинга. Индекс: <code>CREATE INDEX ON time_sessions(user_id) WHERE ended_at IS NULL</code> для быстрого поиска активной сессии.</div>
+    </div>
+  </div>
+
+  <!-- SECTION 11: FSM STATES -->
+  <div class="section" id="states">
+    <div class="section-header">
+      <div class="section-num">11</div>
+      <h2>FSM — Состояния бота</h2>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <pre><code><span class="code-kw">from</span> aiogram.fsm.state <span class="code-kw">import</span> State, StatesGroup
+
+<span class="code-kw">class</span> <span class="code-type">Registration</span>(StatesGroup):
+    name = State()       <span class="code-comment"># ждём имя</span>
+    email = State()      <span class="code-comment"># ждём email</span>
+    confirm = State()    <span class="code-comment"># ждём подтверждение</span>
+
+<span class="code-kw">class</span> <span class="code-type">Tracking</span>(StatesGroup):
+    select_project = State()   <span class="code-comment"># выбор проекта</span>
+    select_task = State()      <span class="code-comment"># выбор задачи</span>
+    active = State()           <span class="code-comment"># таймер идёт</span>
+    confirm_done = State()     <span class="code-comment"># выполнена?</span>
+
+<span class="code-kw">class</span> <span class="code-type">ManualEntry</span>(StatesGroup):
+    select_project = State()
+    select_task = State()
+    input_date = State()       <span class="code-comment"># ввод даты</span>
+    input_time = State()       <span class="code-comment"># ввод времени ЧЧ:ММ-ЧЧ:ММ</span>
+    confirm = State()
+
+<span class="code-kw">class</span> <span class="code-type">ProjectCreate</span>(StatesGroup):
+    name = State()
+    hour_quota = State()
+    deadline = State()
+
+<span class="code-kw">class</span> <span class="code-type">TaskCreate</span>(StatesGroup):
+    name = State()
+    hour_quota = State()
+    deadline = State()
+
+<span class="code-kw">class</span> <span class="code-type">AdminActions</span>(StatesGroup):
+    set_rate = State()         <span class="code-comment"># ввод ставки</span>
+    reject_reason = State()    <span class="code-comment"># причина отклонения</span>
+    add_admin = State()        <span class="code-comment"># ввод @username</span>
+    remove_admin = State()     <span class="code-comment"># ввод @username</span></code></pre>
+      </div>
+      <div>
+        <h3>Middleware авторизации</h3>
+        <p>Каждый входящий update проходит через middleware, которая:</p>
+        <ul class="styled">
+          <li>Ищет пользователя в БД по <code>user_id</code></li>
+          <li>Если не найден — предлагает <code>/start</code></li>
+          <li>Если <code>PENDING</code> — показывает сообщение ожидания</li>
+          <li>Если <code>BLOCKED</code> — сообщает о блокировке</li>
+          <li>Если <code>ACTIVE/ADMIN/SUPERADMIN</code> — добавляет объект <code>user</code> в <code>middleware_data</code></li>
+        </ul>
+
+        <h3>Фильтры прав доступа</h3>
+        <pre><code><span class="code-comment"># bot/filters.py</span>
+<span class="code-kw">class</span> <span class="code-type">IsAdmin</span>(BaseFilter):
+    <span class="code-kw">async def</span> __call__(self, event, user):
+        <span class="code-kw">return</span> user.role <span class="code-kw">in</span> (
+            <span class="code-str">'admin'</span>, <span class="code-str">'superadmin'</span>
+        )
+
+<span class="code-kw">class</span> <span class="code-type">IsSuperAdmin</span>(BaseFilter):
+    <span class="code-kw">async def</span> __call__(self, event, user):
+        <span class="code-kw">return</span> user.role == <span class="code-str">'superadmin'</span>
+
+<span class="code-kw">class</span> <span class="code-type">IsActive</span>(BaseFilter):
+    <span class="code-kw">async def</span> __call__(self, event, user):
+        <span class="code-kw">return</span> user.status == <span class="code-str">'active'</span></code></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 12: EXCEL -->
+  <div class="section" id="excel">
+    <div class="section-header">
+      <div class="section-num">12</div>
+      <h2>Excel-отчёт</h2>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <h3>Структура файла</h3>
+        <p>Файл генерируется через <code>openpyxl</code>, отправляется как документ в Telegram.</p>
+        <p>Имя файла: <code>report_{username}_{месяц}_{год}.xlsx</code></p>
+
+        <h4>Лист 1: Сводка (Summary)</h4>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Ячейка</th><th>Содержимое</th></tr></thead>
+            <tbody>
+              <tr><td>A1:D1</td><td>Заголовок: «Отчёт за [Месяц ГГГГ]» (объединённые)</td></tr>
+              <tr><td>A2</td><td>Сотрудник</td></tr>
+              <tr><td>B2</td><td>[Имя пользователя]</td></tr>
+              <tr><td>A3</td><td>Ставка</td></tr>
+              <tr><td>B3</td><td>[X] ₽/ч</td></tr>
+              <tr><td>A5</td><td>Итого часов</td></tr>
+              <tr><td>A6</td><td>Итого сумма</td></tr>
+              <tr><td>A7</td><td>Рабочих дней</td></tr>
+              <tr><td>A8</td><td>Среднее ч/день</td></tr>
+              <tr><td>A10+</td><td>По проектам: имя / часы / сумма</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h4>Лист 2: Детализация (Details)</h4>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Колонка</th><th>Содержимое</th></tr></thead>
+            <tbody>
+              <tr><td>A</td><td>Дата</td></tr>
+              <tr><td>B</td><td>Проект</td></tr>
+              <tr><td>C</td><td>Задача</td></tr>
+              <tr><td>D</td><td>Начало</td></tr>
+              <tr><td>E</td><td>Конец</td></tr>
+              <tr><td>F</td><td>Длительность (ч)</td></tr>
+              <tr><td>G</td><td>Сумма (₽)</td></tr>
+              <tr><td>H</td><td>Тип (авто/ручной)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div>
+        <h4>Лист 3: По задачам (Tasks)</h4>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Колонка</th><th>Содержимое</th></tr></thead>
+            <tbody>
+              <tr><td>A</td><td>Проект</td></tr>
+              <tr><td>B</td><td>Задача</td></tr>
+              <tr><td>C</td><td>Статус</td></tr>
+              <tr><td>D</td><td>Квота (ч)</td></tr>
+              <tr><td>E</td><td>Потрачено (ч)</td></tr>
+              <tr><td>F</td><td>Дедлайн</td></tr>
+              <tr><td>G</td><td>Выполнена</td></tr>
+              <tr><td>H</td><td>Оценка (вовремя/раньше/задержка)</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>Форматирование Excel</h3>
+        <ul class="styled">
+          <li><strong>Шапка</strong>: жирный шрифт, серый фон (#D9D9D9)</li>
+          <li><strong>Числа</strong>: формат ячейки — <code>0.00</code> для часов, <code># ##0 ₽</code> для сумм</li>
+          <li><strong>Даты</strong>: формат <code>ДД.ММ.ГГГГ</code></li>
+          <li><strong>Статусы задач</strong>: цветные ячейки (зелёный — выполнена, красный — просрочена)</li>
+          <li><strong>Итоговые строки</strong>: жирный шрифт, голубой фон</li>
+          <li><strong>Автоширина</strong> колонок через <code>column_dimensions</code></li>
+          <li><strong>Заморозка</strong> первой строки (freeze_panes)</li>
+        </ul>
+
+        <div class="callout success">
+          <div class="callout-icon">🎉</div>
+          <div class="callout-text"><strong>Авто-отчёт:</strong> APScheduler запускает генерацию 1-го числа каждого месяца в 09:00 по часовому поясу каждого пользователя и автоматически отправляет файл в чат.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 13: CONFIG -->
+  <div class="section" id="api">
+    <div class="section-header">
+      <div class="section-num">13</div>
+      <h2>Конфигурация и деплой</h2>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <h3>.env файл</h3>
+        <pre><code><span class="code-comment"># Bot</span>
+<span class="code-str">BOT_TOKEN</span>=<span class="code-num">123456789:AAFxxxxxxx</span>
+<span class="code-str">SUPERADMIN_TG_ID</span>=<span class="code-num">123456789</span>
+<span class="code-str">WEBHOOK_URL</span>=<span class="code-num">https://yourdomain.com/bot</span>
+
+<span class="code-comment"># Database</span>
+<span class="code-str">DATABASE_URL</span>=<span class="code-num">postgresql+asyncpg://user:pass@db:5432/timetrack</span>
+
+<span class="code-comment"># Redis (FSM storage)</span>
+<span class="code-str">REDIS_URL</span>=<span class="code-num">redis://redis:6379/0</span>
+
+<span class="code-comment"># Support contact</span>
+<span class="code-str">SUPPORT_USERNAME</span>=<span class="code-num">@support_contact</span>
+<span class="code-str">SUPPORT_EMAIL</span>=<span class="code-num">support@example.com</span>
+
+<span class="code-comment"># Timezone default</span>
+<span class="code-str">DEFAULT_TIMEZONE</span>=<span class="code-num">Europe/Moscow</span></code></pre>
+      </div>
+      <div>
+        <h3>docker-compose.yml</h3>
+        <pre><code><span class="code-kw">services</span>:
+  <span class="code-type">bot</span>:
+    build: .
+    env_file: .env
+    depends_on: [db, redis]
+    restart: unless-stopped
+
+  <span class="code-type">db</span>:
+    image: postgres:15
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    environment:
+      POSTGRES_DB: timetrack
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: pass
+
+  <span class="code-type">redis</span>:
+    image: redis:7-alpine
+    volumes:
+      - redisdata:/data
+
+<span class="code-kw">volumes</span>:
+  pgdata:
+  redisdata:</code></pre>
+
+        <h3>Критические ограничения</h3>
+        <ul class="styled">
+          <li>Суперадмин задаётся только через <code>.env</code>, не через бота</li>
+          <li>Одна активная сессия на пользователя</li>
+          <li>История сессий не удаляется — только архивируется</li>
+          <li>Ставка фиксируется в записи (<code>rate_snapshot</code>) — изменение ставки не пересчитывает прошлые записи</li>
+          <li>Квота задач ≤ квота проекта (валидация при добавлении/изменении)</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <div style="border-top:1px solid var(--border);padding-top:32px;margin-top:64px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px">
+    <div style="font-family:var(--display);font-size:12px;color:var(--text-dim)">
+      ТЗ: TimeTrack Telegram Bot
+    </div>
+    <div style="font-size:11px;color:var(--text-dim)">
+      v1.0 · 10 марта 2026 · Часть I (UX/UI) + Часть II (Тех. реализация)
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

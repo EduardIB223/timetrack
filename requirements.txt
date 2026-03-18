@@ -1,0 +1,35 @@
+# TimeTrack Bot — dependencies
+# Python 3.11+
+
+# Telegram
+aiogram>=3.13.0
+
+# Database
+sqlalchemy[asyncio]>=2.0.0
+aiosqlite>=0.19.0
+asyncpg>=0.29.0
+alembic>=1.13.0
+
+# Redis (FSM storage)
+redis>=5.0.0
+
+# Scheduler
+apscheduler>=3.10.0
+
+# Excel
+openpyxl>=3.1.0
+
+# Config & validation
+pydantic>=2.0.0
+pydantic-settings>=2.0.0
+python-dotenv>=1.0.0
+
+# Time
+pytz>=2024.1
+
+# Logging
+loguru>=0.7.0
+
+# Tests
+pytest>=8.0.0
+pytest-asyncio>=0.23.0
